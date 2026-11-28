@@ -10,7 +10,11 @@
                 <el-icon><Setting /></el-icon> Configuration
               </span>
             </template>
-            <el-form ref="form" class="config-form" :model="form" :rules="rules" label-width="220px" size="small">
+            <!-- config-set holders edit; viewers get the same page read-only -->
+            <el-form
+              ref="form" class="config-form" :model="form" :rules="rules" label-width="220px" size="small"
+              :disabled="!$hasPermission('config-set')"
+            >
               <el-collapse v-model="activeNames">
                 <el-collapse-item name="1">
                   <template #title>
@@ -305,7 +309,7 @@
       <el-button v-if="$hasPermission('config-set')" v-show="isConfigTab" type="primary" @click.prevent="saveConfig()">
         Save
       </el-button>
-      <el-button v-show="isConfigTab" @click.prevent="reset()">
+      <el-button v-if="$hasPermission('config-set')" v-show="isConfigTab" @click.prevent="reset()">
         Reset
       </el-button>
       <el-button v-if="$hasPermission('label-set')" v-show="!isConfigTab" type="primary" :icon="Plus" :disabled="isEdit" @click="addLabel()">
