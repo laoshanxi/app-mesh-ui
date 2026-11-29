@@ -22,23 +22,22 @@ const mutations = {
       if (state.apiUrls == null) {
         state.apiUrls = getDataLocalStorage(constants.API_URLS);
       }
-      if (!state.apiUrls) {
+      if (!Array.isArray(state.apiUrls)) {
         state.apiUrls = [];
       }
-      let createFilter = function (queryString) {
-        if (!queryString || queryString.trim() === '') {
-          return () => false;
-        }
-        return (url) => {
-          return (url && url.value && typeof url.value === 'string' && url.value.toLowerCase().trim() === queryString.toLowerCase().trim());
-        };
+      // The datalist suggestions come straight from this history: non-empty targets
+      // only, deduped case-insensitively, most recent first, capped at 16.
+      const target = typeof value === 'string' ? value.trim() : '';
+      state.apiUrls = state.apiUrls
+        .map((item) => (typeof item?.value === 'string' ? item.value.trim() : ''))
+        .filter((v) => v !== '');
+      if (target !== '') {
+        state.apiUrls = [
+          target,
+          ...state.apiUrls.filter((v) => v.toLowerCase() !== target.toLowerCase())
+        ];
       }
-
-      if (state.apiUrls.filter(createFilter(value)).length === 0) {
-        state.apiUrls.push({
-          value: value
-        });
-      }
+      state.apiUrls = state.apiUrls.slice(0, 16).map((v) => ({ value: v }));
       setDataLocalStorage(constants.API_URLS, state.apiUrls);
       setDataLocalStorage(constants.FORWARDING, value);
     }

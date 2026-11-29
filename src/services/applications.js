@@ -73,8 +73,9 @@ export default {
   },
   getAppLogByName: function (vueComp, name, pageNo, position) {
     vueComp.isLoadingLog = true
-    getClient().getAppOutput(name, position, pageNo).then(data => {
-      vueComp.appLogInfo = data.output;
+    this.readAppOutput(name, pageNo || 0, position || 0).then((result) => {
+      this.notifyOutputTruncated(result);
+      vueComp.appLogInfo = result.output;
       vueComp.isLoadingLog = false
     }, () => {
       vueComp.isLoadingLog = false;
@@ -83,11 +84,57 @@ export default {
   getAppLogForLogPage: function (vueComp, name, pageNo, position) {
     vueComp.$emit("startLoading");
     vueComp.isLoadingLog = true
-    getClient().getAppOutput(name, position, pageNo).then(data => {
-      vueComp.$emit("loadingDone", data.output);
+    this.readAppOutput(name, pageNo || 0, position || 0).then((result) => {
+      this.notifyOutputTruncated(result);
+      vueComp.$emit("loadingDone", result.output);
     }, () => {
       vueComp.$emit("loadingDone", null);
     })
+  },
+
+  // One getAppOutput call returns one stdout_maxsize page; follow the byte cursor
+  // in 256 KiB pages until a short page ends this file, capped at 5 MiB.
+  readAppOutput: async function (name, pageNo, position) {
+    const PAGE_SIZE_BYTES = 262144; // 256 KiB per request
+    const TOTAL_LIMIT_BYTES = 5 * 1024 * 1024; // daemon clamps stdout_maxsize to 5 MiB
+    const encoder = new TextEncoder();
+    const chunks = [];
+    let totalBytes = 0;
+    let cursor = position || 0;
+    let truncated = false;
+    for (;;) {
+      const res = await getClient().getAppOutput(name, cursor, pageNo, PAGE_SIZE_BYTES);
+      const out = res.output || "";
+      chunks.push(out);
+      // res.output is a UTF-8-decoded string: .length counts characters, the
+      // cursor and page size count bytes — measure the chunk in bytes.
+      const bytes = encoder.encode(out).length;
+      totalBytes += bytes;
+      if (Number.isInteger(res.outPosition) && res.outPosition > cursor) {
+        cursor = res.outPosition;
+      } else {
+        cursor += bytes;
+      }
+      if (bytes < PAGE_SIZE_BYTES) {
+        break; // short page: this output file is fully read
+      }
+      if (totalBytes >= TOTAL_LIMIT_BYTES) {
+        truncated = true;
+        break;
+      }
+    }
+    return { output: chunks.join(""), truncated, totalBytes };
+  },
+
+  notifyOutputTruncated: function (result) {
+    if (result?.truncated) {
+      ElMessage({
+        message: "Output truncated at 5 MiB — the run's full log is longer than the view limit.",
+        type: "warning",
+        duration: 6000,
+        grouping: true,
+      });
+    }
   },
 
   enableApp: function (vueComp) {
@@ -101,6 +148,8 @@ export default {
         vueComp.fetchData();
       }, () => {
       });
+    }).catch(() => {
+      // confirm dialog dismissed — keep the application untouched
     });
   },
   disableApp: function (vueComp) {
@@ -114,6 +163,8 @@ export default {
         vueComp.fetchData();
       }, () => {
       });
+    }).catch(() => {
+      // confirm dialog dismissed — keep the application untouched
     });
   },
   removeApp: function (vueComp) {
@@ -127,6 +178,8 @@ export default {
         vueComp.fetchData();
       }, () => {
       });
+    }).catch(() => {
+      // confirm dialog dismissed — keep the application untouched
     });
   },
 

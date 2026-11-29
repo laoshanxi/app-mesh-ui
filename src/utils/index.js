@@ -144,6 +144,16 @@ export function localTimeToSeconds(text) {
   return date.isValid() ? Math.floor(date.valueOf() / 1000) : null;
 }
 
+// Rewrite bracketed `[YYYY-MM-DD HH:mm:ss]` flow-log tokens from UTC to local time;
+// only parseable timestamp tokens change, the log body passes through.
+export function convertUtcTimestampsToLocal(text) {
+  if (!text) return text;
+  return text.replace(/\[(\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2})\]/g, (whole, ts) => {
+    const date = moment.utc(ts, "YYYY-MM-DD HH:mm:ss");
+    return date.isValid() ? `[${date.local().format("YYYY-MM-DD HH:mm:ss")}]` : whole;
+  });
+}
+
 export function formatDayTime(value) {
   if (value) {
     let str = moment(value).format("HH:mm:ssZ")

@@ -92,12 +92,21 @@
               <span v-if="job.node" class="job-node">node: {{ job.node }}</span>
               <span v-if="job.finished_at" class="job-node">finished: {{ formatToLocalIso(job.finished_at) }}</span>
             </div>
-            <el-table :data="job.steps" border size="small" style="width: 100%">
+            <el-table
+              :data="job.steps" border size="small" style="width: 100%"
+              row-class-name="step-row" @row-click="(row) => openStepLog(job.name, row.name)"
+            >
               <el-table-column label="Step" min-width="180">
                 <template #default="scope">
-                  <el-link underline="always" @click="openStepLog(job.name, scope.row.name)">
+                  <el-link underline="always" @click.stop="openStepLog(job.name, scope.row.name)">
                     {{ scope.row.name }}
                   </el-link>
+                  <el-tooltip
+                    v-if="agentAppFor(job.name, scope.row.name)" placement="top"
+                    :content="`This step calls LLM agent: ${agentAppFor(job.name, scope.row.name)}`"
+                  >
+                    <el-tag size="small" type="primary" effect="plain" style="margin-left: 6px">LLM Agent</el-tag>
+                  </el-tooltip>
                 </template>
               </el-table-column>
               <el-table-column label="Status" width="120">
@@ -110,16 +119,6 @@
               <el-table-column label="Exit" width="80">
                 <template #default="scope">
                   {{ formatEmpty(scope.row.exit_code) }}
-                </template>
-              </el-table-column>
-              <el-table-column label="Agent" width="110">
-                <template #default="scope">
-                  <el-tooltip
-                    v-if="agentAppFor(job.name, scope.row.name)" placement="top"
-                    :content="`This step calls LLM agent: ${agentAppFor(job.name, scope.row.name)}`"
-                  >
-                    <el-tag size="small" type="primary" effect="plain">LLM Agent</el-tag>
-                  </el-tooltip>
                 </template>
               </el-table-column>
             </el-table>
@@ -150,7 +149,7 @@
 <script>
 import yaml from "js-yaml";
 import workflow from "@/services/workflow";
-import { formatEmpty, formatToLocalIso } from "@/utils";
+import { formatEmpty, formatToLocalIso, convertUtcTimestampsToLocal } from "@/utils";
 import { markRaw } from "vue";
 import { ElMessageBox } from "element-plus";
 import { Refresh, Back, Close, VideoPlay } from "@element-plus/icons-vue";
@@ -368,10 +367,21 @@ export default {
       workflow
         .getRunDetail(this, this.workflow, runId)
         .then(detail => {
+          const prevStatus = ((this.detail && this.detail.status) || "").toLowerCase();
           this.detail = detail || {};
           // flow log is only present for non-pruned runs
           if (this.hasJobs) {
             this.fetchLog();
+          }
+          // A live poll that just observed the run reach a terminal status: the
+          // runs list (and the host's Last Run view) would otherwise keep the
+          // stale running/pending status until a manual refresh.
+          const nowStatus = ((this.detail && this.detail.status) || "").toLowerCase();
+          if (silent &&
+              (prevStatus === "running" || prevStatus === "pending") &&
+              nowStatus !== "running" && nowStatus !== "pending") {
+            if (!this.runId) this.fetchRuns();
+            this.$emit("changed");
           }
           this.scheduleMonitor();
         })
@@ -405,7 +415,9 @@ export default {
       workflow
         .getLog(this, this.workflow, runId)
         .then(log => {
-          this.flowLog = log || "";
+          // flow.log lines are stamped in UTC by the workflow engine; show them
+          // in the browser's timezone like every other time on this page.
+          this.flowLog = convertUtcTimestampsToLocal(log || "");
           // tail: keep the latest lines in view
           this.$nextTick(() => {
             const el = this.$refs.flowBox;
@@ -575,6 +587,11 @@ export default {
 
 .job-block {
   margin-bottom: 14px;
+}
+
+/* whole step row opens the step stdout drawer, not just the name link */
+:deep(.step-row) {
+  cursor: pointer;
 }
 
 .job-head {

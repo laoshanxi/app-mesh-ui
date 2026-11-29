@@ -354,6 +354,8 @@ export default {
             console.warn(err);
             this.listLoading = false;
           });
+      }).catch(() => {
+        // confirm dialog dismissed — nothing to delete
       });
     },
     currentRowChange(currentRow) {

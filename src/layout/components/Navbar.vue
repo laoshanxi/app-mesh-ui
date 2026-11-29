@@ -15,10 +15,11 @@
           v-model="forward"
           size="small"
           class="forward-input"
-          :class="{ 'forward-idle': forwardIdle }"
+          :class="{ 'forward-idle': forwardIdle, 'forward-failed': forwardIdle && !!forwardFailed }"
           placeholder="Forward to host"
           clearable
           list="forward-suggestions"
+          @input="forwardFailed = null"
         >
           <template #append>
             <el-switch v-model="forwardEnabled" size="small" @change="handleSwitchChange" />
@@ -78,6 +79,9 @@ export default {
       restaurants: [],
       forward: "",
       forwardEnabled: false,
+      // Last failed probe message (null = none): keeps the dead-target state
+      // visible after the transient toast fades.
+      forwardFailed: null,
       fullscreenLoading: false
     };
   },
@@ -100,9 +104,13 @@ export default {
       return !!this.forward.trim() && !this.forwardEnabled;
     },
     forwardHint() {
-      return this.forwardIdle
-        ? 'Not forwarding — requests go to this node. Toggle the switch to forward.'
-        : 'Request Forwarding (port defaults to 6062)';
+      if (this.forwardIdle) {
+        return this.forwardFailed
+          ? `Not forwarding — probing [${this.forward.trim()}] failed: ${this.forwardFailed}. ` +
+            'Fix the target (bare host, or host:6062 for the TCP API) and toggle again.'
+          : 'Not forwarding — requests go to this node. Toggle the switch to forward.';
+      }
+      return 'Request Forwarding (port defaults to 6062)';
     }
   },
   created() {
@@ -254,8 +262,16 @@ export default {
       this.$store.dispatch('app/toggleSideBar')
     },
     async logout() {
-      await this.$store.dispatch('user/logout')
-      this.$router.push(`/login?redirect=${this.$route.fullPath}`)
+      // Cleanup must never strand the user in an authenticated view.
+      try {
+        await this.$store.dispatch('user/logout')
+      } catch (error) {
+        console.error('Logout cleanup failed:', error)
+        ElMessage.warning('Logout cleanup failed — reloading to the login page.')
+      }
+      this.$router.push(`/login?redirect=${this.$route.fullPath}`).catch(() => {
+        // a concurrent navigation already moved the router; the session is cleared
+      })
     },
     async handleSwitchChange(value) {
       const oldForward = this.forward;
@@ -269,6 +285,7 @@ export default {
           }
           await this.enableForward();
         }
+        this.forwardFailed = null;
       } catch (error) {
         this.forward = oldForward;
         this.forwardEnabled = !this.forwardEnabled
@@ -276,7 +293,10 @@ export default {
         if (error === 'cancel') { // element-plus rejects user cancel/close with exactly 'cancel'
           // user cancelled — ignore
         } else {
-          ElMessage.error(`Failed to forward request: ${error.message || error}`);
+          // Keep the failure visible beyond the toast: a rejected target with the
+          // switch off otherwise reads as "forwarding on" while requests stay local.
+          this.forwardFailed = error?.message || String(error);
+          ElMessage.error(`Failed to forward request: ${this.forwardFailed}`);
         }
       }
     }
@@ -319,6 +339,10 @@ export default {
 
     &.forward-idle :deep(.el-input__wrapper) {
       box-shadow: 0 0 0 1px var(--el-color-warning) inset;
+    }
+
+    &.forward-failed :deep(.el-input__wrapper) {
+      box-shadow: 0 0 0 1px var(--el-color-danger) inset;
     }
   }
 

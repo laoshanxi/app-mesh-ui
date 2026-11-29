@@ -27,7 +27,7 @@
 
 <script>
 import { getClient } from '@/utils/appmeshClient'
-import { ElMessage } from "element-plus";
+import { ElMessage, ElMessageBox } from "element-plus";
 
 export default {
   name: "RoleForm",
@@ -41,6 +41,9 @@ export default {
       permissions: [],
       permissionsLoadFailed: false,
       permissionRules: {},
+      // Permissions the role had when the form was filled: the baseline for
+      // the save-time empty-list confirmation.
+      initialPermissions: [],
     };
   },
   watch: {
@@ -76,6 +79,21 @@ export default {
               });
             }
           }
+          // The transfer only renders model keys that exist in :data, and its
+          // add-to-right rebuilds the model from :data — a role permission
+          // absent from the catalog would be invisible AND silently stripped
+          // on the next move. Surface it as a regular entry so it stays
+          // visible and survives editing.
+          const known = new Set(this.permissions.map((p) => p.key));
+          for (const permission of this.permissionForm.permissions || []) {
+            if (!known.has(permission)) {
+              this.permissions.push({
+                label: permission,
+                key: permission,
+                pinyin: permission,
+              });
+            }
+          }
           this.permissionsLoadFailed = false;
         })
         .catch((err) => {
@@ -88,9 +106,15 @@ export default {
     setFromWithProps() {
       if (Object.keys(this.propForm).length !== 0) {
         this.permissionForm = this.merge(this.propForm, this.permissionForm);
+        // el-transfer replaces the v-model array on every move; copy the
+        // prop's array instead of binding the roles-table row's live one.
+        this.permissionForm.permissions = Array.isArray(this.propForm.permissions)
+          ? this.propForm.permissions.slice()
+          : [];
       } else {
         this.resetForm();
       }
+      this.initialPermissions = (this.permissionForm.permissions || []).slice();
     },
     resetForm() {
       this.permissionForm = {
@@ -101,11 +125,33 @@ export default {
       this.$emit("close");
     },
     reset() {
-      this.$refs.permissionFormDom.resetFields();
+      // Not $refs.permissionFormDom.resetFields(): the drawer content mounts
+      // once and is reused across roles, so form-item "initial" values would
+      // be the first-opened role's. Re-sync from the current prop instead.
+      this.setFromWithProps();
     },
 
-    savePermissions() {
+    async savePermissions() {
       if (this.permissionsLoadFailed) return;
+      const target = this.permissionForm.permissions || [];
+      // Data-loss guard: clearing a role that had permissions is a one-click
+      // foot-gun in the transfer UI — require an explicit second confirmation.
+      if (this.initialPermissions.length > 0 && target.length === 0) {
+        try {
+          await ElMessageBox.confirm(
+            `Save an empty permission list for role <${this.permissionForm.name}>? ` +
+            `This removes all ${this.initialPermissions.length} permissions it currently has.`,
+            "Confirm",
+            {
+              confirmButtonText: "Clear all permissions",
+              cancelButtonText: "Cancel",
+              type: "warning",
+            }
+          );
+        } catch (e) {
+          return; // canceled: keep the drawer open with the current selection
+        }
+      }
       getClient().updateRole(
         this.permissionForm.name,
         this.permissionForm.permissions
