@@ -58,6 +58,9 @@
             >
               {{ scope.row.name }}
             </el-link>
+            <span v-if="scope.row.docker_image" :title="'Docker application: ' + scope.row.docker_image">
+              <svg-icon icon-class="Docker" class-name="docker-app-icon" />
+            </span>
           </template>
         </el-table-column>
         <el-table-column label="Owner" min-width="90">
@@ -378,5 +381,12 @@ export default {
 .docker-icon {
   width: 26px;
   height: 18px;
+}
+
+.docker-app-icon {
+  width: 18px;
+  height: 18px;
+  margin-left: 6px;
+  vertical-align: middle;
 }
 </style>
