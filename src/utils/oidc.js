@@ -6,6 +6,8 @@ import axios from "axios";
 const TOKEN_STORE_KEY = "appmesh_oidc";
 const PKCE_STORE_KEY = "appmesh_pkce";
 const EXPIRY_SKEW_MS = 30 * 1000;
+// Upper bound for one round trip to the engine; an unanswered call would keep the sign-in spinner up.
+export const REQUEST_TIMEOUT_MS = 15 * 1000;
 
 // Pre-registered Dex browser client, used by the auth-code + PKCE flow and the password
 // form alike. Dex keeps one refresh-token chain per account and client ID, so signing in
@@ -48,7 +50,7 @@ export function getAuthConfig() {
   if (!authConfigPromise) {
     authConfigPromise = (async () => {
       try {
-        return (await axios.get("/appmesh/auth/config")).data;
+        return (await axios.get("/appmesh/auth/config", { timeout: REQUEST_TIMEOUT_MS })).data;
       } catch (error) {
         // Retry only transport failures and gateway statuses (the stale
         // first-request-after-idle 502); the engine itself answering —
@@ -56,7 +58,7 @@ export function getAuthConfig() {
         const status = error?.response?.status;
         if (status && status !== 502 && status !== 503 && status !== 504) throw error;
         await sleep(800);
-        return (await axios.get("/appmesh/auth/config")).data;
+        return (await axios.get("/appmesh/auth/config", { timeout: REQUEST_TIMEOUT_MS })).data;
       } finally {
         authConfigPromise = null;
       }
@@ -90,9 +92,11 @@ async function tokenRequest(form) {
     ({ data } = await axios.post(
       `${base}/token`,
       new URLSearchParams(form).toString(),
-      { headers: { "Content-Type": "application/x-www-form-urlencoded" } }
+      { headers: { "Content-Type": "application/x-www-form-urlencoded" }, timeout: REQUEST_TIMEOUT_MS }
     ));
   } catch (error) {
+    // No response: unreachable or timed out; a reply carries the service's own error.
+    if (!error.response) throw new Error("Cannot reach the authentication service: connection failed or timed out");
     throw new Error(oauthErrorMessage(error));
   }
   if (!data?.access_token) {

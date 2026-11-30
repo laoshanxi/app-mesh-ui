@@ -1,9 +1,13 @@
 import { AppMeshClient } from "appmesh";
 import { ElMessage, ElMessageBox } from "element-plus";
 import { HttpStatus } from "./constants";
-import { getAccessToken, hasSession, refreshSession, ensureFreshToken } from "./oidc";
+import { REQUEST_TIMEOUT_MS, getAccessToken, hasSession, refreshSession, ensureFreshToken } from "./oidc";
 import store from "@/store";
 import router from "@/router";
+
+// Calls the UI waits on behind a spinner it cannot dismiss: sign-in, the per-load
+// session check and the forward probe all rest on the principal.
+const IDENTITY_PATHS = new Set(["/appmesh/principal/self", "/appmesh/principal/self/permissions"]);
 
 /** Vue-specific AppMeshClient with UI integration. */
 export class VueAppMeshClient extends AppMeshClient {
@@ -23,8 +27,15 @@ export class VueAppMeshClient extends AppMeshClient {
       if (token) this.setBearerToken(token);
     }
 
+    // The SDK transport has no timeout, so an unanswered identity call would keep the spinner
+    // up forever. Only those calls are bounded: sync run, file transfer and long polls are slow by design.
+    const send = () => {
+      const pending = super._request(method, path, body, options);
+      return IDENTITY_PATHS.has(path) ? this._withTimeout(pending) : pending;
+    };
+
     try {
-      return await super._request(method, path, body, options);
+      return await send();
     } catch (error) {
       if (error?.statusCode !== HttpStatus.UNAUTHORIZED || !hasSession()) throw error;
 
@@ -34,7 +45,7 @@ export class VueAppMeshClient extends AppMeshClient {
       this.setBearerToken(token);
 
       try {
-        return await super._request(method, path, body, options);
+        return await send();
       } catch (retryError) {
         if (retryError?.statusCode === HttpStatus.UNAUTHORIZED) {
           this._sessionExpired(retryError);
@@ -42,6 +53,19 @@ export class VueAppMeshClient extends AppMeshClient {
         throw retryError;
       }
     }
+  }
+
+  // The request itself cannot be cancelled: a late answer is ignored.
+  _withTimeout(pending) {
+    let timer;
+    const timeout = new Promise((_, reject) => {
+      timer = setTimeout(() => {
+        reject(this.onError(new Error(
+          `No answer within ${REQUEST_TIMEOUT_MS / 1000} seconds: the server or the forward target may be unreachable`
+        )));
+      }, REQUEST_TIMEOUT_MS);
+    });
+    return Promise.race([pending, timeout]).finally(() => clearTimeout(timer));
   }
 
   /** Refresh failed or a fresh token was still rejected: the session is dead. */

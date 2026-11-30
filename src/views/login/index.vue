@@ -44,15 +44,17 @@
       </el-form-item>
 
       <el-button
-        v-if="passwordFlow" :loading="loading" type="primary" tabindex="3" style="width:100%;margin-bottom:30px;"
+        v-if="passwordFlow" :loading="loading" type="primary" tabindex="3" class="login-btn"
         @click.prevent="handleLogin()"
       >
-        Sign In
+        Sign in
       </el-button>
 
+      <div v-if="passwordFlow" class="login-divider">or</div>
+
       <el-button
-        :loading="loading" type="primary" tabindex="4" style="width:100%;margin-left:0;margin-bottom:30px;"
-        @click.prevent="providerLogin()"
+        :loading="loading" :type="passwordFlow ? 'default' : 'primary'" tabindex="4"
+        class="login-btn" :class="{ 'login-btn-ghost': passwordFlow }" @click.prevent="providerLogin()"
       >
         Sign in with SSO
       </el-button>
@@ -63,7 +65,7 @@
 <script>
 import { validUsername } from "@/utils/validate";
 import { ElMessage } from "element-plus";
-import { getAuthConfig, startAuthorizationLogin, completeAuthorizationWithCode } from "@/utils/oidc";
+import { getAuthConfig, startAuthorizationLogin, completeAuthorizationWithCode, webRedirectUri } from "@/utils/oidc";
 
 export default {
   name: "Login",
@@ -192,8 +194,10 @@ export default {
     /** Receive the code from the login popup and finish the exchange. */
     async onOAuthMessage(event) {
       if (event.data?.type !== "appmesh-oauth") return;
-      // The relayed popup posts to <o>/oauth/callback (o = this UI origin) — require same-origin.
-      if (event.origin !== window.location.origin) return;
+      // The popup sits on the redirect_uri origin: this origin, or the browser entry when the
+      // UI is opened under another address. Accept a post from that origin only.
+      const entryOrigin = new URL(webRedirectUri(await getAuthConfig())).origin;
+      if (event.origin !== window.location.origin && event.origin !== entryOrigin) return;
       window.removeEventListener("message", this.onOAuthMessage);
       try {
         await completeAuthorizationWithCode(event.data.code, event.data.state);
@@ -302,6 +306,40 @@ $light_gray: #eee;
 
   .auth-config-alert {
     margin-bottom: 20px;
+  }
+
+  /* Full-width buttons: outbid element-plus' adjacent-button margin. */
+  .el-button.login-btn {
+    width: 100%;
+    margin: 0 0 24px;
+  }
+
+  /* The second method on the dark page: outlined, not another solid block. */
+  .el-button.login-btn-ghost {
+    --el-button-text-color: #fff;
+    --el-button-bg-color: transparent;
+    --el-button-border-color: rgba(255, 255, 255, 0.35);
+    --el-button-hover-text-color: #fff;
+    --el-button-hover-bg-color: rgba(255, 255, 255, 0.1);
+    --el-button-hover-border-color: rgba(255, 255, 255, 0.6);
+    --el-button-active-text-color: #fff;
+    --el-button-active-border-color: rgba(255, 255, 255, 0.6);
+  }
+
+  .login-divider {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 24px;
+    color: $dark_gray;
+
+    &::before,
+    &::after {
+      content: "";
+      flex: 1;
+      height: 1px;
+      background: rgba(255, 255, 255, 0.15);
+    }
   }
 
   .tips {
