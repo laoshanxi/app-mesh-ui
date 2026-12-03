@@ -36,6 +36,26 @@ case "$APP_MESH_API_URL" in
 		sleep 1
 	done
 	echo "appmesh-ui: upstream $APP_MESH_API_URL is ready"
+	# Watch the shared loopback namespace after nginx execs; exit nginx if unreachable for ~60s.
+	(
+		fails=0
+		while kill -0 1 2>/dev/null; do
+			sleep 10
+			if ! kill -0 1 2>/dev/null; then
+				exit 0
+			fi
+			if curl -sk -o /dev/null --max-time 2 "$APP_MESH_API_URL/"; then
+				fails=0
+			else
+				fails=$((fails + 1))
+				if [ "$fails" -ge 6 ]; then
+					echo "appmesh-ui: upstream $APP_MESH_API_URL unreachable for ~60s, signaling nginx to exit" >&2
+					kill -TERM 1 2>/dev/null || true
+					exit 0
+				fi
+			fi
+		done
+	) </dev/null >/dev/null &
 	;;
 *) ;;
 esac

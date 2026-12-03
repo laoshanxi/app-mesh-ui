@@ -10,25 +10,28 @@
         @click="refresh()"
       />
 
-      <el-tooltip :content="forwardHint" placement="bottom">
-        <el-input
-          v-model="forward"
-          size="small"
-          class="forward-input"
-          :class="{ 'forward-idle': forwardIdle, 'forward-failed': forwardIdle && !!forwardFailed }"
-          placeholder="Forward to host"
-          clearable
-          list="forward-suggestions"
-          @input="forwardFailed = null"
-        >
-          <template #append>
-            <el-switch v-model="forwardEnabled" size="small" @change="handleSwitchChange" />
-          </template>
-        </el-input>
-      </el-tooltip>
-      <datalist id="forward-suggestions">
-        <option v-for="item in restaurants" :key="item.value" :value="item.value" />
-      </datalist>
+      <template v-if="$hasPermission('host-forward')">
+        <el-tooltip :content="forwardHint" placement="bottom">
+          <el-input
+            v-model="forward"
+            size="small"
+            class="forward-input"
+            :class="{ 'forward-idle': forwardIdle, 'forward-failed': forwardIdle && !!forwardFailed }"
+            placeholder="Forward to host"
+            clearable
+            list="forward-suggestions"
+            @input="forwardFailed = null"
+            @clear="forwardFailed = null"
+          >
+            <template #append>
+              <el-switch v-model="forwardEnabled" size="small" @change="handleSwitchChange" />
+            </template>
+          </el-input>
+        </el-tooltip>
+        <datalist id="forward-suggestions">
+          <option v-for="item in restaurants" :key="item.value" :value="item.value" />
+        </datalist>
+      </template>
 
       <el-dropdown class="avatar-container" trigger="click">
         <div class="avatar-wrapper">
@@ -296,7 +299,9 @@ export default {
           // Keep the failure visible beyond the toast: a rejected target with the
           // switch off otherwise reads as "forwarding on" while requests stay local.
           this.forwardFailed = error?.message || String(error);
-          ElMessage.error(`Failed to forward request: ${this.forwardFailed}`);
+          if (!error?._toasted) {
+            ElMessage.error(`Failed to forward request: ${this.forwardFailed}`);
+          }
         }
       }
     }

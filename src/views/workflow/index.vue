@@ -183,7 +183,7 @@
           <div class="detail-card">
             <run-detail
               v-if="isShowDetail && detailRunId" :workflow="runsName" :run-id="detailRunId"
-              @changed="refreshRuns"
+              @changed="onDetailChanged"
             />
           </div>
         </el-drawer>
@@ -191,7 +191,7 @@
     </el-drawer>
 
     <!-- Monitor: live detail of the latest run -->
-    <el-drawer v-model="isShowMonitor" size="50%" append-to-body destroy-on-close>
+    <el-drawer v-model="isShowMonitor" size="50%" append-to-body destroy-on-close @close="fetchData">
       <template #header>
         <span><el-icon><monitor /></el-icon>&nbsp;&nbsp;Monitor — {{ monitorName }}</span>
       </template>
@@ -199,6 +199,7 @@
         <run-detail
           v-if="isShowMonitor && monitorRunId" :workflow="monitorName" :run-id="monitorRunId"
           @rerun="onMonitorRerun"
+          @changed="fetchData"
         />
         <el-empty v-else-if="!monitorLoading" description="No runs yet — trigger a Run first" />
       </div>
@@ -509,6 +510,11 @@ export default {
     closeRuns() {
       this.isShowDetail = false;
       this.detailRunId = "";
+      this.fetchData();
+    },
+    onDetailChanged() {
+      this.refreshRuns();
+      this.fetchData();
     },
     refreshRuns() {
       this.runsLoading = true;

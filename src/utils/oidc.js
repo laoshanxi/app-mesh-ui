@@ -322,7 +322,7 @@ export async function completeAuthorizationLogin() {
   }
 
   // Strip ?code=... before the router takes over.
-  window.history.replaceState({}, "", window.location.pathname);
+  window.history.replaceState({}, "", "/" + window.location.hash);
   await completeAuthorizationWithCode(code, state);
   return true;
 }

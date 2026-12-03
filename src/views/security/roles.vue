@@ -149,7 +149,7 @@ export default {
     delRole() {
       ElMessageBox.confirm(
         `Do you want to delete the role <${this.currentRow.name}>?`,
-        "Tooltip",
+        "Confirm",
         {
           confirmButtonText: "Confirm",
           cancelButtonText: "Cancel",

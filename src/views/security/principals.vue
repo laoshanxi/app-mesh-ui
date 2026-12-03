@@ -331,7 +331,7 @@ export default {
       ElMessageBox.confirm(
         `Do you want to delete the authorization overlay of <${row.display_name || row.principal_id}>?` +
           " The identity itself stays in the authentication service.",
-        "Tooltip",
+        "Confirm",
         {
           confirmButtonText: "Confirm",
           cancelButtonText: "Cancel",

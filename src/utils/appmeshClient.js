@@ -68,6 +68,12 @@ export class VueAppMeshClient extends AppMeshClient {
     return Promise.race([pending, timeout]).finally(() => clearTimeout(timer));
   }
 
+  _markToasted(error) {
+    if (error && typeof error === "object" && Object.isExtensible(error)) {
+      Object.defineProperty(error, "_toasted", { value: true, writable: true, configurable: true });
+    }
+  }
+
   /** Refresh failed or a fresh token was still rejected: the session is dead. */
   _sessionExpired(error) {
     ElMessage({
@@ -76,6 +82,7 @@ export class VueAppMeshClient extends AppMeshClient {
       duration: 5000,
       grouping: true,
     });
+    this._markToasted(error);
     forceRelogin();
     throw error;
   }
@@ -103,6 +110,7 @@ export class VueAppMeshClient extends AppMeshClient {
       duration: 5000,
       grouping: true,
     });
+    this._markToasted(error);
 
     return error;
   }

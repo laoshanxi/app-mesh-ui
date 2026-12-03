@@ -138,7 +138,7 @@ export default {
   },
 
   enableApp: function (vueComp) {
-    ElMessageBox.confirm(`Do you want to enable the application <${vueComp.currentRow.name}>?`, 'Tooltip', {
+    ElMessageBox.confirm(`Do you want to enable the application <${vueComp.currentRow.name}>?`, 'Confirm', {
       confirmButtonText: 'Confirm',
       cancelButtonText: 'Cancel',
       type: 'warning'
@@ -153,7 +153,7 @@ export default {
     });
   },
   disableApp: function (vueComp) {
-    ElMessageBox.confirm(`Do you want to disable the application <${vueComp.currentRow.name}>?`, 'Tooltip', {
+    ElMessageBox.confirm(`Do you want to disable the application <${vueComp.currentRow.name}>?`, 'Confirm', {
       confirmButtonText: 'Confirm',
       cancelButtonText: 'Cancel',
       type: 'warning'
@@ -168,7 +168,7 @@ export default {
     });
   },
   removeApp: function (vueComp) {
-    ElMessageBox.confirm(`Do you want to remove the application <${vueComp.currentRow.name}>?`, 'Tooltip', {
+    ElMessageBox.confirm(`Do you want to remove the application <${vueComp.currentRow.name}>?`, 'Confirm', {
       confirmButtonText: 'Confirm',
       cancelButtonText: 'Cancel',
       type: 'warning'
