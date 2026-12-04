@@ -122,6 +122,14 @@ server {
         # sub_filter cannot see compressed bodies
         proxy_set_header Accept-Encoding "";
         proxy_redirect ~^/(.*)$ /dexuser/$1;
+        # dexuser builds its demonstration Flows roundtrip from the --issuer
+        # flag (an in-network address like http://appmesh-master:6065/auth),
+        # so its 303 Location is an absolute URL the browser cannot resolve.
+        # Rewrite any such absolute /auth URL to this origin (the /auth/ block
+        # serves it); the demo roundtrip itself stays unsupported behind the
+        # proxy (unregistered example-app client), it just fails at a reachable
+        # origin instead of stranding the browser on a container hostname.
+        proxy_redirect ~^(https?://[^/]+)(/auth/.*)$ $2;
         sub_filter_once off;
         # text/html is sub_filter_types' built-in default; re-listing it warns
         # "duplicate MIME type" at startup, so only the extra type goes here.
@@ -242,6 +250,13 @@ server {
     location = /oauth/callback {
         root   /usr/share/nginx/html;
         try_files /index.html =404;
+    }
+
+    # The SPA entry must revalidate, so a UI image upgrade cannot leave browsers
+    # on a stale index.html referencing chunks that no longer exist.
+    location = / {
+        root   /usr/share/nginx/html;
+        add_header Cache-Control "no-cache";
     }
 
     # Web
