@@ -1,3 +1,4 @@
+import { AppMeshClient } from "appmesh";
 import axios from "axios";
 
 // OIDC/OAuth layer for the Dex-only backend: tokens come from Dex (re-exposed
@@ -18,6 +19,10 @@ let authConfig = null;
 let authConfigPromise = null;
 let tokens = restoreTokens();
 let refreshPromise = null;
+
+// Pre-login engine access: no session exists yet, so VueAppMeshClient's
+// refresh/retry interception has nothing to intercept — a bare SDK client is the whole need.
+const bootstrapClient = new AppMeshClient();
 
 function restoreTokens() {
   try {
@@ -49,16 +54,18 @@ export function getAuthConfig() {
   if (authConfig) return Promise.resolve(authConfig);
   if (!authConfigPromise) {
     authConfigPromise = (async () => {
+      const request = () =>
+        bootstrapClient.getAuthConfig({ config: { timeout: REQUEST_TIMEOUT_MS } });
       try {
-        return (await axios.get("/appmesh/auth/config", { timeout: REQUEST_TIMEOUT_MS })).data;
+        return await request();
       } catch (error) {
         // Retry only transport failures and gateway statuses (the stale
         // first-request-after-idle 502); the engine itself answering —
         // e.g. a 4xx — is a real answer and must surface as-is.
-        const status = error?.response?.status;
+        const status = error?.statusCode;
         if (status && status !== 502 && status !== 503 && status !== 504) throw error;
         await sleep(800);
-        return (await axios.get("/appmesh/auth/config", { timeout: REQUEST_TIMEOUT_MS })).data;
+        return await request();
       } finally {
         authConfigPromise = null;
       }
