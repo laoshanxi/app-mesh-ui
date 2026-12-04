@@ -21,7 +21,7 @@ export default {
       ElMessage.error('Label key and value cannot be empty');
       return;
     }
-    // backend route /appmesh/label/([^/\*]+) rejects keys containing '/' or '*'
+    // backend route /appmesh/labels/([^/\*]+) rejects keys containing '/' or '*'
     if (/[/*]/.test(row.key.trim())) {
       ElMessage.error('Label key cannot contain "/" or "*"');
       return;

@@ -7,7 +7,7 @@ import router from "@/router";
 
 // Calls the UI waits on behind a spinner it cannot dismiss: sign-in, the per-load
 // session check and the forward probe all rest on the principal.
-const IDENTITY_PATHS = new Set(["/appmesh/principal/self", "/appmesh/principal/self/permissions"]);
+const IDENTITY_PATHS = new Set(["/appmesh/principals/self", "/appmesh/principals/self/permissions"]);
 
 /** Vue-specific AppMeshClient with UI integration. */
 export class VueAppMeshClient extends AppMeshClient {
