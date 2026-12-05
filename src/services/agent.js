@@ -307,7 +307,7 @@ export default {
   // Register/update a Scenario-A agent App via add_app.
   registerAgentApp(vueComp, form) {
     const app = this.buildAgentApp(form)
-    return getClient().addApp(app.name, app).then(() => {
+    return getClient().registerApp(app.name, app).then(() => {
       ElMessage.success(`Agent <${app.name}> registered.`)
       this.listAgentApps(vueComp)
     }, () => {})
@@ -397,7 +397,7 @@ export default {
   async createWorker(templateName, owner, apiKey) {
     const template = await getClient().getApp(templateName)
     const built = this.buildWorkerApp(template, this.genSessionId(), owner, apiKey)
-    await getClient().addApp(built.name, built.app)
+    await getClient().registerApp(built.name, built.app)
     await this.waitWorkerReady(built.name)
     return built // { app, name, sid }
   },

@@ -213,7 +213,7 @@ export default {
     vueComp.connected = 1;
     vueComp.shellApp.name = nextRunAppName();
     vueComp.shellApp.command = 'who';
-    getClient().runAppSync(vueComp.shellApp, null, vueComp.timeout).then(() => {
+    getClient().runApp(vueComp.shellApp, null, vueComp.timeout).then(() => {
       // The failure line describes a transient state; drop it once connected.
       vueComp.shellContents = vueComp.shellContents.filter(
         (entry) => entry.content !== CONNECT_FAIL_MARK
@@ -268,11 +268,11 @@ export default {
     };
 
     if (vueComp.isSync) {
-      getClient().runAppSync(vueComp.shellApp, outputHandler, vueComp.timeout)
+      getClient().runApp(vueComp.shellApp, outputHandler, vueComp.timeout)
         .catch(failed)
         .finally(settled);
     } else {
-      getClient().runAppAsync(vueComp.shellApp, vueComp.timeout)
+      getClient().runAppNowait(vueComp.shellApp, vueComp.timeout)
         .then((run) => {
           // A create response that lands after stop() belongs to a run the user
           // already stopped. Adopting its name would point the next Ctrl+C at

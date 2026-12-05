@@ -273,7 +273,7 @@ export default {
           payload[key] = data[key];
         }
 
-        getClient().addApp(payload.name, payload).then(() => {
+        getClient().registerApp(payload.name, payload).then(() => {
           ElMessage.success('Application ' + payload.name + ' register successfully.');
           vueComp.$emit("success");
           vueComp.reset();

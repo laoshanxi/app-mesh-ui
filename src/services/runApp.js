@@ -35,12 +35,12 @@ export default {
     // Both run paths resolve the app's exit code (null when absent); show it
     // as the run footer so a silent run still reports how it ended.
     if (vueComp.isSync) {
-      getClient().runAppSync(app, append, vueComp.timeout)
+      getClient().runApp(app, append, vueComp.timeout)
         .then(exitCode => { if (exitCode !== null) append(`# exit ${exitCode}`) })
         .catch(e => append('# Failed: ' + e.message))
         .finally(() => { vueComp.running = false })
     } else {
-      getClient().runAppAsync(app, vueComp.timeout)
+      getClient().runAppNowait(app, vueComp.timeout)
         .then(run => run.wait(append))
         .then(exitCode => { if (exitCode !== null) append(`# exit ${exitCode}`) })
         .catch(e => append('# Failed: ' + e.message))
