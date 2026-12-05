@@ -24,7 +24,9 @@
             @clear="forwardFailed = null"
           >
             <template #append>
-              <el-switch v-model="forwardEnabled" size="small" @change="handleSwitchChange" />
+              <!-- model-value only: the toggle must not show the new state before
+                   the confirm dialog and probe succeed (the handlers commit it). -->
+              <el-switch :model-value="forwardEnabled" size="small" @change="handleSwitchChange" />
             </template>
           </el-input>
         </el-tooltip>
@@ -291,10 +293,10 @@ export default {
         this.forwardFailed = null;
       } catch (error) {
         this.forward = oldForward;
-        this.forwardEnabled = !this.forwardEnabled
 
         if (error === 'cancel') { // element-plus rejects user cancel/close with exactly 'cancel'
-          // user cancelled — ignore
+          // user cancelled — ignore; forwardEnabled was never flipped (model-value
+          // binding), so the switch already shows the still-active state.
         } else {
           // Keep the failure visible beyond the toast: a rejected target with the
           // switch off otherwise reads as "forwarding on" while requests stay local.
