@@ -52,8 +52,8 @@ export class VueAppMeshClient extends AppMeshClient {
     return super.getCurrentPrincipal({ config: { timeout: REQUEST_TIMEOUT_MS } });
   }
 
-  async getPrincipalPermissions() {
-    return super.getPrincipalPermissions({ config: { timeout: REQUEST_TIMEOUT_MS } });
+  async getEffectivePermissions() {
+    return super.getEffectivePermissions({ config: { timeout: REQUEST_TIMEOUT_MS } });
   }
 
   _markToasted(error) {

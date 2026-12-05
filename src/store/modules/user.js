@@ -55,7 +55,7 @@ const actions = {
       commit('SET_ACCOUNT', account)
       commit('SET_AVATAR', '')
 
-      const permissions = await client.getPrincipalPermissions()
+      const permissions = await client.getEffectivePermissions()
       commit('SET_PERMISSIONS', permissions)
       setUser({ name, account, avatar: '', permissions })
       commit('SET_VALIDATED', true)
@@ -82,7 +82,7 @@ const actions = {
       commit('SET_ACCOUNT', account)
       commit('SET_AVATAR', '')
 
-      return getClient().getPrincipalPermissions().then((permissions) => {
+      return getClient().getEffectivePermissions().then((permissions) => {
         commit('SET_PERMISSIONS', permissions)
         setUser({ name, account, avatar: '', permissions })
         commit('SET_VALIDATED', true)

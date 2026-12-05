@@ -28,7 +28,7 @@ export default {
     }
 
     vueComp.listLoading = true;
-    return getClient().addLabel(row.key.trim(), row.value.trim())
+    return getClient().updateLabel(row.key.trim(), row.value.trim())
       .then(() => {
         ElMessage.success('Label updated successfully');
         vueComp.refresh();
