@@ -48,7 +48,7 @@ export const constantRoutes = [
         path: "index",
         name: "Applications",
         component: () => import("@/views/applications/index.vue"),
-        meta: { title: "Applications", icon: "application", roles: ["app-view-all"] }
+        meta: { title: "Applications", icon: "application", roles: ["app-view"] }
       }
     ]
   },
@@ -109,7 +109,7 @@ export const constantRoutes = [
         path: "agent/manage",
         name: "AgentManage",
         component: () => import("@/views/agent/index.vue"),
-        meta: { title: "Agents", icon: "agent", roles: ["app-view-all"] }
+        meta: { title: "Agents", icon: "agent", roles: ["app-view"] }
       }
     ]
   },
