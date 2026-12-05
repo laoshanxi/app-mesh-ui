@@ -31,6 +31,7 @@
             v-model="registerForm.enabled" active-text="Enabled" :active-value="true" inactive-text="Disabled"
             :inactive-value="false"
           ></el-switch>
+          <span v-if="registerForm.enabled" class="hint">the app starts as soon as it is saved</span>
         </el-form-item>
 
         <el-form-item label="Permission">
