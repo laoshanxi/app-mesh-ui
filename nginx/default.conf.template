@@ -263,6 +263,9 @@ server {
     location / {
         root   /usr/share/nginx/html;
         index  index.html index.htm;
+        # SPA history fallback: deep links (e.g. /applications) serve the entry page;
+        # /appmesh, /auth, /dexuser, /health keep their dedicated locations above.
+        try_files $uri $uri/ /index.html;
 
         # allow POST on static pages
         error_page  405     =200 $uri;
