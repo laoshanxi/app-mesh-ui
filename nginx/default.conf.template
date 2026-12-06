@@ -204,6 +204,11 @@ server {
         proxy_ssl_verify ${PROXY_SSL_VERIFY};
         proxy_ssl_server_name on;
 
+        # Blocking calls ride this location too: sync runs and LLM tasks can
+        # legitimately outlive nginx's 60s default and would come back as a 504
+        # HTML page while the task keeps running server-side (orphaned result).
+        proxy_read_timeout 3600s;
+
         proxy_pass ${APP_MESH_API_URL};
 
         # SSE/streaming endpoints of the engine REST pipeline:
